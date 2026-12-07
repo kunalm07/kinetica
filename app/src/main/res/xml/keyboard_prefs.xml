@@ -954,6 +954,20 @@
                 android:summary="@string/pref_dictation_keyboard_summary_auto"
                 android:persistent="false" />
             <Preference
+                android:key="pref_voice_tap_button"
+                android:title="@string/pref_voice_tap_button_title"
+                app:singleLineTitle="false"
+                android:summary="@string/pref_voice_tap_button_summary_off"
+                android:persistent="false" />
+            <Preference
+                android:key="pref_voice_tap_service"
+                android:title="@string/pref_voice_tap_service_title"
+                app:singleLineTitle="false"
+                android:summary="@string/pref_voice_tap_service_summary_off"
+                android:persistent="false">
+                <intent android:action="android.settings.ACCESSIBILITY_SETTINGS" />
+            </Preference>
+            <Preference
                 android:key="pref_dictation_app"
                 android:title="@string/pref_dictation_app_title"
                 app:singleLineTitle="false"

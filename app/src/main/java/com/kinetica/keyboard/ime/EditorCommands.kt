@@ -496,6 +496,8 @@ internal class EditorCommands(private val ime: KineticaIME) {
         val found = DictationHandoff.find(ime)
         if (found != null) {
             try {
+                // A button named for that keyboard, such as its microphone: pressed once it shows.
+                VoiceTap.saved(ime)?.let { VoiceTap.arm(found.info.packageName, it, SystemClock.uptimeMillis()) }
                 ime.languageSync.switchTo(found.info.id, found.subtype)
                 DecodeTrace.log { "  dictation handoff to=${found.info.packageName}" }
                 return

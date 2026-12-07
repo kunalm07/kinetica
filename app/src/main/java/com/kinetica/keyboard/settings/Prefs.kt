@@ -641,6 +641,12 @@ object Prefs {
      */
     const val DICTATION_KEYBOARD = "pref_dictation_keyboard"
 
+    /**
+     * A button to press in the voice key's keyboard, by view id, such as its microphone: the
+     * voice key's button presser presses it and switches back when dictation stops. Unset: none.
+     */
+    const val VOICE_TAP_BUTTON = "pref_voice_tap_button"
+
 
     /**
      * Bumped whenever dictionary state changes outside the IME (base wordlist imported or
