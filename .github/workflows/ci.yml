@@ -21,6 +21,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
+      # Fork only: one saved debug key, so each test APK installs over the last one.
+      - run: |
+          dir="${ANDROID_USER_HOME:-$HOME/.android}"
+          mkdir -p "$dir"
+          cp .github/test-debug.keystore "$dir/debug.keystore"
+
       # The project's exact green gate: build, JVM golden suite, lint.
       - run: ./gradlew assembleDebug test lint
 
