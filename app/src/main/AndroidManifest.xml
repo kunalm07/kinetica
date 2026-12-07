@@ -5,10 +5,16 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- The voice key looks for an installed voice keyboard. From Android 11 the input method list
-         may leave out apps this one does not declare it can see. A query, not a permission. -->
+         may leave out apps this one does not declare it can see. A query, not a permission.
+         The launcher intent lets the voice key's app picker list the apps with an icon; the
+         picker never needs QUERY_ALL_PACKAGES. -->
     <queries>
         <intent>
             <action android:name="android.view.InputMethod" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 
