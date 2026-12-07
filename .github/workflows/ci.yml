@@ -23,3 +23,11 @@ jobs:
 
       # The project's exact green gate: build, JVM golden suite, lint.
       - run: ./gradlew assembleDebug test lint
+
+      # Test branch only: keep the debug APK to install by hand.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kinetica-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
