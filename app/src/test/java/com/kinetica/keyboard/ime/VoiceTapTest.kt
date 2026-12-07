@@ -117,6 +117,19 @@ class VoiceTapTest {
     }
 
     @Test
+    fun choosingAKeyboardAsksForItsButtonAndThePresserShowsOnlyThen() {
+        val src = read("app/src/main/java/com/kinetica/keyboard/settings/KeyboardPrefsFragment.kt")
+        val pick = src.substringAfter("private fun pickDictationKeyboard()").substringBefore("\n    }\n")
+        assertTrue("a chosen keyboard asks for its button", pick.contains("pickVoiceTapButton("))
+        assertTrue("the automatic keyboard presses nothing", pick.contains("VoiceTap.save(ctx, null)"))
+        val status = src.substringAfter("private fun refreshDictationStatus()").substringBefore("\n    }\n")
+        assertTrue(status.contains("isVisible = chosen != null && button != null"))
+        val rows = read("app/src/main/res/xml/keyboard_prefs.xml")
+        assertFalse("the button is asked inside the keyboard choice", rows.contains("android:key=\"pref_voice_tap_button\""))
+        assertTrue(rows.contains("android:key=\"pref_voice_tap_service\""))
+    }
+
+    @Test
     fun theServiceIsBoundOnlyByTheSystemAndAsksForNothingElse() {
         val manifest = read("app/src/main/AndroidManifest.xml")
         val service = manifest.substringAfter("android:name=\".ime.VoiceTapService\"").substringBefore("</service>")

@@ -24,7 +24,6 @@
 
 package com.kinetica.keyboard.ime
 
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -476,23 +475,6 @@ internal class EditorCommands(private val ime: KineticaIME) {
     private fun startDictation() {
         ime.autospace.cancel()
         ime.commit.finalizePendingWord()
-        val app = DictationApp.saved(ime)
-        if (app != null) {
-            try {
-                ime.requestHideSelf(0)
-                ime.startActivity(DictationApp.intent(app))
-                DecodeTrace.log { "  dictation app=${app.packageName}" }
-                return
-            } catch (e: ActivityNotFoundException) {
-                // Uninstalled, or the screen renamed, since it was chosen: the screen says so.
-                DecodeTrace.log { "  dictation app gone" }
-            } catch (e: SecurityException) {
-                // No longer open to other apps.
-                DecodeTrace.log { "  dictation app refused" }
-            }
-            openSettings(DictationHandoff.SCREEN)
-            return
-        }
         val found = DictationHandoff.find(ime)
         if (found != null) {
             try {

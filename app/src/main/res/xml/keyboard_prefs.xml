@@ -934,7 +934,7 @@
             </PreferenceCategory>
         </PreferenceScreen>
         <!-- Rows wired in KeyboardPrefsFragment.wireDictation: the status reads the phone, the link
-             needs a browser, the keyboard and app rows open their pickers. -->
+             needs a browser, the keyboard row opens its picker, which then asks for a button to press. -->
         <PreferenceScreen
             android:key="pref_group_dictation"
             android:icon="@drawable/ic_settings_voice"
@@ -954,12 +954,6 @@
                 android:summary="@string/pref_dictation_keyboard_summary_auto"
                 android:persistent="false" />
             <Preference
-                android:key="pref_voice_tap_button"
-                android:title="@string/pref_voice_tap_button_title"
-                app:singleLineTitle="false"
-                android:summary="@string/pref_voice_tap_button_summary_off"
-                android:persistent="false" />
-            <Preference
                 android:key="pref_voice_tap_service"
                 android:title="@string/pref_voice_tap_service_title"
                 app:singleLineTitle="false"
@@ -967,12 +961,6 @@
                 android:persistent="false">
                 <intent android:action="android.settings.ACCESSIBILITY_SETTINGS" />
             </Preference>
-            <Preference
-                android:key="pref_dictation_app"
-                android:title="@string/pref_dictation_app_title"
-                app:singleLineTitle="false"
-                android:summary="@string/pref_dictation_app_summary_off"
-                android:persistent="false" />
             <Preference
                 android:key="pref_dictation_get"
                 android:title="@string/pref_dictation_get_title"
