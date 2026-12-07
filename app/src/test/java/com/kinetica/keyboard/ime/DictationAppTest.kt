@@ -122,7 +122,8 @@ class DictationAppTest {
     fun theAppListNeedsNoBroadPackageAccess() {
         val manifest = read("app/src/main/AndroidManifest.xml")
         assertTrue(Regex("<action android:name=\"android.intent.action.MAIN\" />\\s*<category android:name=\"android.intent.category.LAUNCHER\" />").containsMatchIn(manifest))
-        assertFalse(manifest.contains("QUERY_ALL_PACKAGES"))
+        // The manifest's comment names the broad permission it does without, so look for a request.
+        assertFalse(manifest.contains("android:name=\"android.permission.QUERY_ALL_PACKAGES\""))
         assertFalse(manifest.contains("RECORD_AUDIO"))
     }
 
