@@ -8,6 +8,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Fork only: where the Android tools keep the debug key, set here so the build reads the
+    # saved key copied below and never one it makes itself.
+    env:
+      ANDROID_USER_HOME: ${{ github.workspace }}/.android-user
     steps:
       - uses: actions/checkout@v4
 
@@ -23,12 +27,23 @@ jobs:
 
       # Fork only: one saved debug key, so each test APK installs over the last one.
       - run: |
-          dir="${ANDROID_USER_HOME:-$HOME/.android}"
-          mkdir -p "$dir"
-          cp .github/test-debug.keystore "$dir/debug.keystore"
+          for dir in "$ANDROID_USER_HOME" "$HOME/.android"; do
+            mkdir -p "$dir"
+            cp .github/test-debug.keystore "$dir/debug.keystore"
+          done
 
       # The project's exact green gate: build, JVM golden suite, lint.
       - run: ./gradlew assembleDebug test lint
+
+      # Fork only: fail when the APK is not signed with the saved key, so a build that would
+      # not install over the last one never reaches the phone.
+      - name: Check the test APK's signing key
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          certs=$("$tools/apksigner" verify --print-certs "$apk")
+          echo "$certs"
+          echo "$certs" | grep -qi "SHA-256 digest: 68357084f947bc0152648663e707a3315f717f0cff514f82ced9a97e5d52fefc"
 
       # Test branch only: keep the debug APK to install by hand.
       - uses: actions/upload-artifact@v4
