@@ -66,6 +66,7 @@ import com.kinetica.keyboard.R
 import com.kinetica.keyboard.data.ClipVault
 import com.kinetica.keyboard.engine.Alphabet
 import com.kinetica.keyboard.ime.AlphaLayouts
+import com.kinetica.keyboard.ime.DictationApp
 import com.kinetica.keyboard.ime.DictationHandoff
 import com.kinetica.keyboard.ime.KeyboardViews
 import com.kinetica.keyboard.keys.ActionRow
@@ -874,9 +875,13 @@ class KeyboardPrefsFragment : PreferenceFragmentCompat() {
         val shown = (listOf(config.language) + config.enabledLanguages).distinct()
             .mapNotNull { names.getOrNull(codes.indexOf(it)) }
         if (shown.isNotEmpty()) findPreference<Preference>(LANGUAGES_KEY)?.summary = shown.joinToString(", ")
-        findPreference<Preference>(DictationHandoff.SCREEN)?.summary = DictationHandoff.find(ctx)?.let {
-            getString(R.string.pref_home_voice_found, it.info.loadLabel(ctx.packageManager))
-        } ?: getString(R.string.pref_home_voice_none)
+        val appLabel = DictationApp.saved(ctx)?.let { DictationApp.appLabel(ctx, it) }
+        findPreference<Preference>(DictationHandoff.SCREEN)?.summary = when {
+            appLabel != null -> getString(R.string.pref_home_voice_found, appLabel)
+            else -> DictationHandoff.find(ctx)?.let {
+                getString(R.string.pref_home_voice_found, it.info.loadLabel(ctx.packageManager))
+            } ?: getString(R.string.pref_home_voice_none)
+        }
         findPreference<Preference>(HELP_KEY)?.summary = getString(R.string.pref_home_help_version, versionText(ctx))
     }
 
@@ -898,12 +903,106 @@ class KeyboardPrefsFragment : PreferenceFragmentCompat() {
                 true
             }
         }
+        findPreference<Preference>(Prefs.DICTATION_KEYBOARD)?.setOnPreferenceClickListener {
+            pickDictationKeyboard()
+            true
+        }
+        findPreference<Preference>(Prefs.DICTATION_APP)?.setOnPreferenceClickListener {
+            pickDictationApp()
+            true
+        }
     }
 
-    /** Names the voice keyboard the voice key opens, read from the phone each time. */
-    private fun refreshDictationStatus() {
-        val pref = findPreference<Preference>(DICTATION_STATUS_KEY) ?: return
+    /**
+     * The voice key's keyboard: automatic, or any keyboard turned on. One turned off is not
+     * listed; the Keyboard settings row below turns it on.
+     */
+    private fun pickDictationKeyboard() {
         val ctx = context ?: return
+        val keyboards = DictationHandoff.keyboards(ctx)
+        val rows = listOf(getString(R.string.pref_dictation_keyboard_auto)) +
+            keyboards.map { it.loadLabel(ctx.packageManager).toString() }
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.pref_dictation_keyboard_title)
+            .setItems(rows.toTypedArray()) { _, which ->
+                DictationHandoff.choose(ctx, if (which == 0) null else keyboards[which - 1].id)
+                refreshDictationStatus()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * The voice key's app, in two steps: the app, then the screen in it. The first row goes back
+     * to the voice keyboard. An app with one screen others may open skips the second step.
+     */
+    private fun pickDictationApp() {
+        val ctx = context ?: return
+        val apps = DictationApp.apps(ctx)
+        val rows = listOf(getString(R.string.pref_dictation_app_off)) + apps.map { it.label }
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.pref_dictation_app_pick_title)
+            .setItems(rows.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    DictationApp.save(ctx, null)
+                    refreshDictationStatus()
+                } else {
+                    pickDictationScreen(apps[which - 1])
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun pickDictationScreen(app: DictationApp.App) {
+        val ctx = context ?: return
+        val screens = DictationApp.screens(ctx, app.packageName)
+        fun choose(screen: DictationApp.Screen) {
+            DictationApp.save(ctx, DictationApp.Target(app.packageName, screen.className))
+            refreshDictationStatus()
+        }
+        when (screens.size) {
+            0 -> AlertDialog.Builder(ctx)
+                .setMessage(getString(R.string.pref_dictation_app_no_screens, app.label))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            1 -> choose(screens[0])
+            else -> AlertDialog.Builder(ctx)
+                .setTitle(getString(R.string.pref_dictation_app_screen_title, app.label))
+                .setItems(DictationApp.rows(screens, app.packageName).toTypedArray()) { _, which -> choose(screens[which]) }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    /**
+     * Names what the voice key opens, read from the phone each time: the chosen app's screen, or
+     * else the voice keyboard.
+     */
+    private fun refreshDictationStatus() {
+        val ctx = context ?: return
+        val app = DictationApp.saved(ctx)
+        val appLabel = app?.let { DictationApp.appLabel(ctx, it) }
+        findPreference<Preference>(Prefs.DICTATION_APP)?.summary = when {
+            app == null -> getString(R.string.pref_dictation_app_summary_off)
+            appLabel == null -> getString(R.string.pref_dictation_app_summary_gone)
+            else -> {
+                val screen = DictationApp.screens(ctx, app.packageName).firstOrNull { it.className == app.className }
+                getString(
+                    R.string.pref_dictation_app_summary_on,
+                    appLabel,
+                    screen?.label ?: DictationApp.shortName(app.className, app.packageName),
+                )
+            }
+        }
+        val chosen = DictationHandoff.chosen(ctx)
+        val keyboard = chosen?.let { id -> DictationHandoff.keyboards(ctx).firstOrNull { it.id == id } }
+        findPreference<Preference>(Prefs.DICTATION_KEYBOARD)?.summary = when {
+            chosen == null -> getString(R.string.pref_dictation_keyboard_summary_auto)
+            keyboard == null -> getString(R.string.pref_dictation_keyboard_summary_off)
+            else -> getString(R.string.pref_dictation_keyboard_summary_set, keyboard.loadLabel(ctx.packageManager))
+        }
+        val pref = findPreference<Preference>(DICTATION_STATUS_KEY) ?: return
         val found = DictationHandoff.find(ctx)
         pref.summary = if (found == null) {
             getString(R.string.pref_dictation_status_none)

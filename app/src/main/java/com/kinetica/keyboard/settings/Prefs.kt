@@ -629,6 +629,18 @@ object Prefs {
      */
     const val APOSTROPHE_STROKES = "pref_apostrophe_strokes"
 
+    /**
+     * The app screen the voice key opens instead of a voice keyboard, as `package/class`. Unset or
+     * empty: the voice key hands the field to a voice keyboard, as before.
+     */
+    const val DICTATION_APP = "pref_dictation_app"
+
+    /**
+     * The keyboard the voice key switches to, by input method id: any keyboard turned on, for
+     * one whose own voice button the user wants. Unset: the first voice keyboard, as before.
+     */
+    const val DICTATION_KEYBOARD = "pref_dictation_keyboard"
+
 
     /**
      * Bumped whenever dictionary state changes outside the IME (base wordlist imported or
