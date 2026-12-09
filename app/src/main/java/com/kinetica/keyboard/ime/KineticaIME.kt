@@ -66,6 +66,7 @@ import com.kinetica.keyboard.keys.DeleteSpan
 import com.kinetica.keyboard.keys.EditPage
 import com.kinetica.keyboard.keys.EditorAction
 import com.kinetica.keyboard.keys.ShiftState
+import com.kinetica.keyboard.keys.WordCase
 import com.kinetica.keyboard.layout.Key
 import com.kinetica.keyboard.layout.KeyType
 import com.kinetica.keyboard.layout.LayoutMutations
@@ -83,9 +84,11 @@ import com.kinetica.keyboard.ui.BarAdjust
 import com.kinetica.keyboard.ui.InputContainerView
 import com.kinetica.keyboard.ui.KeyboardView
 import com.kinetica.keyboard.ui.SuggestionBarView
+import com.kinetica.keyboard.ui.WordChips
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Kinetica input method service.
@@ -107,6 +110,20 @@ class KineticaIME : InputMethodService(), GestureEngine.Listener, WordComposer.C
     private val mainExecutor = Executor { mainHandler.post(it) }
     private val decodeExecutor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "kinetica-decode").apply { priority = Thread.NORM_PRIORITY + 1 }
+    }
+
+    /**
+     * Runs [work] on the decode thread, the one the predictor is confined to, and hands its
+     * result to [done] on the main thread. Dropped once the service has shut the thread down.
+     */
+    internal fun <T> onDecodeThread(work: () -> T, done: (T) -> Unit) {
+        try {
+            decodeExecutor.execute {
+                val result = try { work() } catch (e: RuntimeException) { return@execute }
+                mainHandler.post { done(result) }
+            }
+        } catch (_: RejectedExecutionException) {
+        }
     }
 
     // The second language's decode runs here, beside the first.
@@ -522,6 +539,8 @@ class KineticaIME : InputMethodService(), GestureEngine.Listener, WordComposer.C
                 keyboardView?.setKeyboardLayout(views.alphaLayout())
         }
         views.applyViewConfig()
+        // A field opened on text already written offers its last words as chips at once.
+        barContents.pushRecent()
     }
 
     override fun onFinishInput() {
@@ -1092,6 +1111,35 @@ class KineticaIME : InputMethodService(), GestureEngine.Listener, WordComposer.C
             views.vibrateForKeyPress()
             barContents.onRecentPicked(back, word)
         }
+
+        override fun onChipRetype(back: Int) {
+            DecodeTrace.log { "  bar chip retype back=$back" }
+            views.vibrateForKeyPress()
+            // The word in hand, or the newest commit with nothing in hand, is the retype
+            // action's own, which needs no cursor move; any other word is taken out where it
+            // stands, since the action would take the word in hand.
+            if (WordChips.retypesAsAction(back, wordState.tentativeLength > 0)) {
+                commands.performIfAction(EditorAction.RETYPE.output)
+            } else {
+                barContents.retypeRecent(back)
+            }
+        }
+
+        override fun onChipCased(back: Int, word: String, case: WordCase) {
+            DecodeTrace.log { "  bar chip case back=$back word=$word to=$case" }
+            views.vibrateForKeyPress()
+            if (back >= 0) {
+                barContents.onRecentCased(back, word, case)
+                return
+            }
+            // The word in hand, or a prediction: written first when it is not the word in hand,
+            // then re-cased where it landed, as shift's popup would.
+            val inHand = wordState.tentativeLength > 0 && wordState.tentativeWord.equals(word, ignoreCase = true)
+            if (!inHand) commit.onSuggestionPicked(word)
+            edits.recaseWordInHand(case)
+        }
+
+        override fun onWordUnlearned(word: String) = barContents.onWordUnlearned(word)
     }
 
     private fun finalizeThenCommitText(text: String) {
