@@ -131,7 +131,7 @@ internal class BarContents(private val ime: KineticaIME) {
             )
             if (found.isNotEmpty()) {
                 DecodeTrace.log { "  recent seeded n=${found.size}" }
-                recentWords.seed(found)
+                recentWords.seedFromText(found)
                 entries = recentWords.entries()
                 aligned = alignRecent(before, ime.wordState.tentativeLength, entries.map { it.word })
             }
