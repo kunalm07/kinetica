@@ -4,9 +4,9 @@
       Overrides for the debug build. The system keyboard picker lists ime_name, so the
       two builds need different names there.
     -->
-    <string name="app_name">Kinetica DEV</string>
-    <string name="ime_name">Kinetica DEV Keyboard</string>
-    <string name="app_pkg" translatable="false">com.kinetica.keyboard.dev</string>
+    <string name="app_name">Kinetica Voice Test</string>
+    <string name="ime_name">Kinetica Voice Test Keyboard</string>
+    <string name="app_pkg" translatable="false">com.kinetica.keyboard.voicetest</string>
 
     <string name="trace_title">Kinetica DEV trace</string>
     <string name="trace_recording">Recording decode traces</string>
